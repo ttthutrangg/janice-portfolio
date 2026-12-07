@@ -86,3 +86,31 @@
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){set(e.target);io.unobserve(e.target);}});},{rootMargin:'800px 0px'});
   vs.forEach(function(v){io.observe(v);});
 })();
+
+// Analytics events (GA4). Page views, scrolls, outbound links and PDF downloads are tracked automatically.
+(function(){
+  var ga=function(n,p){ if(typeof window.gtag==='function') window.gtag('event',n,p||{}); };
+  // Contact clicks: email, LinkedIn, phone/WhatsApp
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[href]'); if(!a) return;
+    var h=a.getAttribute('href')||'', m=null;
+    if(/^mailto:/i.test(h)) m='email';
+    else if(/linkedin\.com/i.test(h)) m='linkedin';
+    else if(/wa\.me|whatsapp/i.test(h)) m='whatsapp';
+    else if(/^tel:/i.test(h)) m='phone';
+    if(m) ga('contact_click',{method:m,link_text:(a.textContent||'').trim().slice(0,60)});
+    if(/resume\.pdf/i.test(h)) ga('resume_download',{file_name:'janice-trinh-resume.pdf'});
+  },true);
+  // Contact form sent (Formspree success shows .cform-done)
+  var f=document.getElementById('cform');
+  if(f){ var d=f.querySelector('.cform-done');
+    if(d&&window.MutationObserver) new MutationObserver(function(){ if(!d.hidden) ga('generate_lead',{method:'contact_form'}); }).observe(d,{attributes:true,attributeFilter:['hidden']}); }
+  // Portfolio video plays (first play of each video per page view)
+  var seen={};
+  document.addEventListener('play',function(e){
+    var v=e.target; if(!v||v.tagName!=='VIDEO') return;
+    var src=(v.currentSrc||v.getAttribute('src')||'').split('/').pop().split('?')[0]||'video';
+    if(seen[src]) return; seen[src]=1;
+    ga('video_play',{video_name:src,page_path:location.pathname});
+  },true);
+})();
